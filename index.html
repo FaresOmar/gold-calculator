@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Investment Return Calculator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1>Gold Investment Return Calculator</h1>
+      <p>Track your gold entries in EGP, with karat, weight, purchase price, and current market value.</p>
+    </header>
+
+    <section class="card">
+      <h2>Enter Current Market Prices</h2>
+      <form id="market-price-form" class="form-grid">
+        <label>
+          24k price per gram (EGP)
+          <input type="number" id="market-price-24k" min="0" step="0.01" placeholder="e.g. 6451" />
+        </label>
+
+        <label>
+          21k price per gram (EGP)
+          <input type="number" id="market-price-21k" min="0" step="0.01" placeholder="e.g. 5645" />
+        </label>
+      </form>
+      <div class="current-price-row" style="margin-top: 16px; gap: 12px;">
+        <div id="current-price-display" class="current-price-value">Enter 24k and 21k prices above.</div>
+      </div>
+      <small id="current-price-status">These values are used to calculate current price for each entry.</small>
+    </section>
+
+    <section class="card">
+      <h2>Add a Gold Investment</h2>
+      <form id="investment-form" class="form-grid">
+        <label>
+          Date
+          <input type="date" id="entry-date" required />
+        </label>
+
+        <label>
+          Karat
+          <select id="entry-karat" required>
+            <option value="24">24k</option>
+            <option value="21">21k</option>
+          </select>
+        </label>
+
+        <label>
+          Weight (grams)
+          <input type="number" id="entry-weight" min="0.01" step="0.01" placeholder="e.g. 10.50" required />
+        </label>
+
+        <label>
+          Total Purchase Price (EGP)
+          <input type="number" id="entry-purchase-price" min="0" step="0.01" placeholder="e.g. 14500" required />
+        </label>
+
+        <button type="submit" class="primary-button">Add Entry</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>Investment Entries</h2>
+        <button id="clear-storage" class="secondary-button">Clear All</button>
+      </div>
+      <div class="table-wrapper">
+        <table id="entries-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Karat</th>
+              <th>Weight (g)</th>
+              <th>Total Purchase (EGP)</th>
+              <th>Current/gram</th>
+              <th>Cost (EGP)</th>
+              <th>Current Value</th>
+              <th>Return</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="summary" id="summary-panel">
+        <div><strong>Total Cost:</strong> <span id="total-cost">0.00</span> EGP</div>
+        <div><strong>Total Current Value:</strong> <span id="total-value">0.00</span> EGP</div>
+        <div><strong>Total Return:</strong> <span id="total-return">0.00</span> EGP</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
