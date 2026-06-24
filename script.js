@@ -53,11 +53,13 @@ function getStoredPrices() {
 
   try {
     const stored = JSON.parse(raw);
-    if (typeof stored.price24 !== 'number' || typeof stored.price21 !== 'number') {
+    const price24 = typeof stored.price24 === 'number' ? stored.price24 : null;
+    const price21 = typeof stored.price21 === 'number' ? stored.price21 : null;
+    if (price24 === null && price21 === null) {
       return null;
     }
 
-    return { price24: stored.price24, price21: stored.price21 };
+    return { price24, price21 };
   } catch (error) {
     return null;
   }
@@ -74,7 +76,7 @@ function setCurrentPriceForSelectedKarat() {
   const karat = karatSelect.value;
   const price = currentPrices[karat];
   if (!Number.isFinite(price)) {
-    currentPriceDisplay.textContent = 'Enter 24k and 21k prices above.';
+    currentPriceDisplay.textContent = 'Current price unavailable for selected karat.';
     return;
   }
 
@@ -86,23 +88,24 @@ function updateCurrentPriceDisplay() {
   if (prices) {
     currentPrices = { 24: prices.price24, 21: prices.price21 };
     setCurrentPriceForSelectedKarat();
-    setCurrentPriceStatus(`Using manually entered prices for ${karatSelect.value}k.`);
-    marketPrice24Input.value = prices.price24;
-    marketPrice21Input.value = prices.price21;
+    setCurrentPriceStatus('Using manually entered current prices where available.');
+    marketPrice24Input.value = prices.price24 ?? '';
+    marketPrice21Input.value = prices.price21 ?? '';
   } else {
     currentPrices = { 24: null, 21: null };
-    currentPriceDisplay.textContent = 'Enter 24k and 21k prices above.';
-    setCurrentPriceStatus('Current prices are required before adding entries.');
+    currentPriceDisplay.textContent = 'Enter 24k and/or 21k prices above.';
+    setCurrentPriceStatus('Current prices are optional. Entries can still be added.');
   }
 }
 
 function calculateRow(entry) {
   const cost = entry.purchaseTotal;
   const currentPrice = currentPrices[entry.karat];
-  const currentValue = Number.isFinite(currentPrice) ? entry.weight * currentPrice : 0;
-  const gain = currentValue - cost;
-  const gainPercent = cost ? (gain / cost) * 100 : 0;
-  return { cost, currentValue, gain, gainPercent, currentPrice };
+  const hasCurrentPrice = Number.isFinite(currentPrice);
+  const currentValue = hasCurrentPrice ? entry.weight * currentPrice : null;
+  const gain = hasCurrentPrice ? currentValue - cost : null;
+  const gainPercent = hasCurrentPrice && cost ? (gain / cost) * 100 : null;
+  return { cost, currentValue, gain, gainPercent, currentPrice, hasCurrentPrice };
 }
 
 function renderEntries() {
@@ -112,9 +115,17 @@ function renderEntries() {
   let totalValue = 0;
 
   entries.forEach((entry, index) => {
-    const { cost, currentValue, gain, gainPercent, currentPrice } = calculateRow(entry);
+    const {
+      cost,
+      currentValue,
+      gain,
+      gainPercent,
+      currentPrice,
+      hasCurrentPrice,
+    } = calculateRow(entry);
+
     totalCost += cost;
-    totalValue += currentValue;
+    totalValue += currentValue || 0;
 
     const row = document.createElement('tr');
     row.innerHTML = `
@@ -124,8 +135,10 @@ function renderEntries() {
       <td>${formatMoney(entry.purchaseTotal)}</td>
       <td>${Number.isFinite(currentPrice) ? formatMoney(currentPrice) : '—'}</td>
       <td>${formatMoney(cost)}</td>
-      <td>${formatMoney(currentValue)}</td>
-      <td class="${gain >= 0 ? 'return-positive' : 'return-negative'}">${gain >= 0 ? '+' : ''}${formatMoney(gain)} (${gainPercent >= 0 ? '+' : ''}${gainPercent.toFixed(2)}%)</td>
+      <td>${hasCurrentPrice ? formatMoney(currentValue) : '—'}</td>
+      <td class="${hasCurrentPrice ? (gain >= 0 ? 'return-positive' : 'return-negative') : ''}">
+        ${hasCurrentPrice ? `${gain >= 0 ? '+' : ''}${formatMoney(gain)} (${gainPercent >= 0 ? '+' : ''}${gainPercent.toFixed(2)}%)` : '—'}
+      </td>
       <td><button class="delete-button" data-index="${index}">Remove</button></td>
     `;
 
@@ -155,15 +168,22 @@ marketPriceForm.addEventListener('input', () => {
   const price24 = parseFloat(marketPrice24Input.value);
   const price21 = parseFloat(marketPrice21Input.value);
 
-  if (Number.isFinite(price24) && Number.isFinite(price21) && price24 > 0 && price21 > 0) {
-    currentPrices = { 24: price24, 21: price21 };
-    setStoredPrices(price24, price21);
+  const valid24 = Number.isFinite(price24) && price24 > 0;
+  const valid21 = Number.isFinite(price21) && price21 > 0;
+
+  currentPrices = {
+    24: valid24 ? price24 : null,
+    21: valid21 ? price21 : null,
+  };
+
+  if (valid24 || valid21) {
+    setStoredPrices(currentPrices[24], currentPrices[21]);
     setCurrentPriceForSelectedKarat();
     setCurrentPriceStatus('Current prices updated live.');
     renderEntries();
   } else {
-    currentPrices = { 24: null, 21: null };
-    setCurrentPriceStatus('Enter valid 24k and 21k prices to update values live.', true);
+    setCurrentPriceStatus('Enter at least one valid current price to update values live.', true);
+    renderEntries();
   }
 });
 
@@ -179,19 +199,12 @@ form.addEventListener('submit', event => {
     return;
   }
 
-  const currentPrice = currentPrices[karat];
-  if (!Number.isFinite(currentPrice)) {
-    setCurrentPriceStatus('Please save current prices before adding an entry.', true);
-    return;
-  }
-
   const entry = {
     id: Date.now(),
     date,
     karat,
     weight,
     purchaseTotal,
-    currentPrice,
   };
 
   addEntry(entry);
